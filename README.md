@@ -1,127 +1,103 @@
-# API de Gestión de Tareas
+# Actividad 3 Gestion de tareas
 
-API REST desarrollada con Node.js y Express para la gestión de tareas con autenticación JWT.
+## Descripcion del Proyecto
+Este proyecto consiste en el desarrollo de una **API RESTful** diseñada bajo el entorno de ejecucion **Node.js**, utilizando el framework **Express.js**. La aplicacion permite la gestion integral de tareas (CRUD) mediante un sistema de persistencia en archivos JSON. 
 
-## Características
+El enfoque principal de esta actividad es la implementacion de un flujo de seguridad profesional, integrando el cifrado de datos sensibles y la proteccion de rutas mediante tokens de identidad.
 
-- **Autenticación JWT**: Seguridad mediante tokens JSON Web Token
-- **Registro de usuarios**: Creación de cuentas con contraseña encriptada (bcrypt)
-- **Login**: Autenticación de usuarios y generación de tokens
-- **CRUD de tareas**: Crear, leer, actualizar y eliminar tareas
-- **Almacenamiento JSON**: Datos persistentes en archivos JSON
+---
 
-## Tecnologías
+## Arquitectura
 
-- **Node.js**: Entorno de ejecución JavaScript
-- **Express.js**: Framework web minimalista
-- **bcryptjs**: Encriptación de contraseñas
-- **jsonwebtoken**: Generación y verificación de tokens JWT
-- **body-parser**: Parseo de cuerpos JSON
+### 1. Nucleo del Servidor
+* **Node.js & Express**: Se selecciono Express por su eficiencia en el manejo de peticiones HTTP y su sistema de middlewares.
+* **FS Promises**: Para garantizar la escalabilidad, se utilizo el módulo `fs.promises`. Esto permite realizar operaciones de I/O (Lectura/Escritura) de forma no bloqueante, manteniendo la fluidez del servidor.
 
-## Instalación
+### 2. Autenticacion y Autorizacion
+* **Cifrado con Bcryptjs**: Las contraseñas se procesan mediante un algoritmo de hashing con un "salt" de 10 rondas. Esto asegura que, incluso si los archivos `.json` son comprometidos, las credenciales originales sean irrecuperables.
+* **JSON Web Tokens (JWT)**: Se implemento un estandar RFC 7519 para la transmision segura de informacion entre el cliente y el servidor. Los tokens tienen un tiempo de expiracion definido para mitigar riesgos de seguridad.
 
-```bash
-# Clonar o acceder al directorio del proyecto
-cd api-act3
 
-# Instalar dependencias
-npm install
 
-# Iniciar el servidor
-npm start
-```
+---
 
-## Configuración
+## Estructura de la Solucion
 
-El servidor corre en el puerto **3000** por defecto:
-```
-http://localhost:3000
-```
+El codigo en `server.js` se divide en modulos logicos:
 
-## Endpoints
+1.  **Middleware de Parseo**: `app.use(express.json())` para la interpretacion de objetos JSON.
+2.  **Helpers de Persistencia**: Funciones `leerArchivo()` y `escribirArchivo()` que encapsulan la logica de acceso al disco.
+3.  **Middleware de Seguridad (`autenticarToken`)**: Filtro de interceptacion que valida la firma del JWT antes de permitir el acceso a las rutas privadas.
+4.  **Gestor de Errores**: Un middleware final con cuatro parametros `(err, req, res, next)` para centralizar y estandarizar las respuestas ante fallas del servidor.
 
-### Autenticación
+---
 
-| Método | Endpoint | Descripción | Cuerpo |
-|--------|----------|-------------|--------|
-| POST | `/register` | Registrar nuevo usuario | `{ "username": "nombre", "password": "contraseña" }` |
-| POST | `/login` | Iniciar sesión | `{ "username": "nombre", "password": "contraseña" }` |
+## Documentación de Endpoints y Pruebas
 
-### Tareas (Protegidas - Requieren Token JWT)
+### Autenticacion
+| Metodo | Endpoint | Descripcion | Requisito |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/register` | Crea un nuevo usuario y cifra su password. | Body JSON |
+| `POST` | `/login` | Valida credenciales y entrega un Token JWT. | Body JSON |
 
-| Método | Endpoint | Descripción | Cuerpo |
-|--------|----------|-------------|--------|
-| GET | `/tareas` | Obtener todas las tareas | N/A |
-| POST | `/tareas` | Crear nueva tarea | `{ "titulo": "título", "descripcion": "descripción" }` |
-| PUT | `/tareas/:id` | Actualizar tarea | `{ "titulo": "título", "descripcion": "descripción" }` |
-| DELETE | `/tareas/:id` | Eliminar tarea | N/A |
+### Gestion de Tareas (Rutas Protegidas)
+| Metodo | Endpoint | Descripcion | Autorizacion |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/tareas` | Obtiene el listado completo de tareas. | Bearer Token |
+| `POST` | `/tareas` | Crea una nueva tarea vinculada al usuario. | Bearer Token |
+| `PUT` | `/tareas/:id` | Modifica una tarea existente por su ID. | Bearer Token |
+| `DELETE`| `/tareas/:id` | Elimina permanentemente una tarea. | Bearer Token |
 
-## Uso de la API
+---
 
-### 1. Registrar un usuario
-```bash
-curl -X POST http://localhost:3000/register \
-  -H "Content-Type: application/json" \
-  -d '{"username": "valeria", "password": "micontraseña"}'
-```
+## Evidencias de Funcionamiento (Pruebas con Thunder Client)
 
-### 2. Iniciar sesión
-```bash
-curl -X POST http://localhost:3000/login \
-  -H "Content-Type: application/json" \
-  -d '{"username": "valeria", "password": "micontraseña"}'
-```
+### Paso 1: Registro de Seguridad
+Se envia una petición al endpoint `/register`. El servidor procesa el password "123" y lo transforma en un hash irreversible.
 
-**Respuesta:**
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
+![Registro Exitoso](./images/RegistrarUsuario.png)
 
-### 3. Obtener tareas (con token)
-```bash
-curl -X GET http://localhost:3000/tareas \
-  -H "Authorization: Bearer TU_TOKEN_AQUI"
-```
 
-### 4. Crear tarea (con token)
-```bash
-curl -X POST http://localhost:3000/tareas \
-  -H "Authorization: Bearer TU_TOKEN_AQUI" \
-  -H "Content-Type: application/json" \
-  -d '{"titulo": "Mi tarea", "descripcion": "Descripción de la tarea"}'
-```
 
-## Estructura del Proyecto
 
-```
-api-act3/
-├── .gitignore
-├── package.json
-├── package-lock.json
-├── server.js          # Servidor principal
-├── tareas.json        # Almacén de tareas
-└── usuarios.json      # Almacén de usuarios
-```
+### Paso 2: Verificación de Base de Datos Local
+Demostración del archivo `usuarios.json` tras el registro. Se observa el campo `id` generado por `Date.now()` y el password cifrado.
 
-## Middleware de Autenticación
+![Verificacion](./images/GenerarID.png)
+![Verificacion](./images/GenerarToken.png)
 
-Todas las rutas de tareas están protegidas. Para acceder, debes incluir el token en el header:
-```
-Authorization: Bearer <tu_token_jwt>
-```
 
-## Seguridad
 
-- Contraseñas encriptadas con bcrypt (10 rounds)
-- Tokens JWT con expiración de 1 hora
-- Clave secreta configurable en `server.js`
+### Paso 3: Login y Handshake de Seguridad
+El usuario inicia sesion. El servidor genera un token firmado con la `SECRET_KEY`.
 
-## Licencia
+![Seguridad](./images/Encriptada.png)
 
-ISC
+### Paso 4: Prueba de Ruta Protegida (Falla Forzada)
+Intento de acceso a `GET /tareas` sin enviar el token. Se valida que el middleware responde con un error **401 Unauthorized**.
 
-## Autor
+![Error](./images/Error401.png)
 
-Proyecto desarrollado como práctica de API REST con Node.js y Express.
+
+### Paso 5: Ciclo CRUD Completo
+Creacion, leer, editar, eliminar de una tarea enviando el Token en la pestaña **Auth > Bearer**. La tarea se almacena con exito.
+
+![Crud](./images/Editar.png)
+
+![Crud](./images/Eliminar.png)
+
+![Crud](./images/Leer.png)
+
+![Crud](./images/RegistrarUsuario.png)
+
+---
+
+## Instalacion y Ejecucion
+1. Instalar dependencias: `npm install`
+2. Iniciar servidor: `node server.js`
+3. El servidor estará disponible en: `http://localhost:3000`
+
+---
+**Desarrollado por:** Valeria Jimenez  
+**Materia:** Desarrollo Fullstack 
+**Fecha:** Febrero 2026
